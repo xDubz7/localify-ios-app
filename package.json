@@ -1,0 +1,19 @@
+{
+  "name": "localify-app",
+  "version": "5.17.0",
+  "private": true,
+  "description": "Localify web player wrapped as a native iOS app (Capacitor shell, local files only)",
+  "scripts": {
+    "build:web": "node tools/stage_player.js",
+    "ios:sync": "npm run build:web && cap sync ios",
+    "ios:open": "npm run ios:sync && cap open ios"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^8.5.3",
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/ios": "^8.5.3"
+  }
+}

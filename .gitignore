@@ -1,0 +1,7 @@
+node_modules/
+www/
+build/
+Payload/
+*.ipa
+xcodebuild.log
+.DS_Store
