@@ -1,0 +1,63 @@
+name: Build iOS (unsigned IPA)
+
+# Manual trigger only: the first build must wait until the app icon and
+# splash PNGs are in the repo (they are uploaded separately), and later
+# builds should be deliberate, not a surprise on every push.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web bundle and sync into the iOS app
+        run: npm run ios:sync
+
+      - name: Compile the app (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee xcodebuild.log
+
+      - name: Package the unsigned IPA
+        run: |
+          rm -rf Payload Localify-unsigned.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry Localify-unsigned.ipa Payload
+          ls -lh Localify-unsigned.ipa
+
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Localify-iOS-unsigned
+          path: Localify-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Upload the build log (always, for diagnosing failures)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          if-no-files-found: ignore
